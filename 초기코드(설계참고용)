@@ -1,0 +1,247 @@
+// 작동 안됩니다~ 그냥 구현만 봐주세요
+
+#include<iostream>
+using namespace std;
+typedef struct command{
+    int len;
+    string opcode;
+    int* operand;
+
+    command(int len_input, string opcode_input, int* operand_input) :
+        len(len_input), opcode(opcode_input), operand(operand_input) {}
+} cmd;
+typedef struct commandforint{
+    int o;
+    commandforint *next;
+
+    commandforint(int o_input) : o(o_input), next(nullptr) {}
+} cmdi;
+typedef struct labelset{
+    string l;
+    int coord;
+    labelset *next;
+
+    labelset(string l_input, int coord_input) : l(l_input), coord(coord_input),next(nullptr) {}
+} lbs;
+int _funcLabelToCoordinate(lbs *labelmap, string l){
+    if(labelmap==nullptr) return -9999999;
+    if(labelmap->l==l) return labelmap->coord;
+    return _funcLabelToCoordinate(labelmap->next, l);
+}
+int __callBack_stringToInteger(int end, string operand, int base){
+    int forreturn = 0, junk=1;
+    for(int i=operand.length()-1; i>=end; i--){
+        if(operand[i]-'a'>=0) forreturn+=(int(operand[i])-'a'+10) * junk;
+        else forreturn+=(int(operand[i])-'0') * junk;
+        junk *= base;
+    }
+    return forreturn;
+}
+int _callBack(lbs *labelmap,string input){ //<레지스터 주소> 및 <라벨 주소> 및 <imm> 반환
+    //레지스터 주소
+    if(input=="zero"||input=="x0") return 0;
+    if(input=="ra"||input=="x1") return 1;
+    if(input=="sp"||input=="x2") return 2;
+    if(input=="gp"||input=="x3") return 3;
+    if(input=="tp"||input=="x4") return 4;
+    if(input=="t0"||input=="x5") return 5;
+    if(input=="t1"||input=="x6") return 6;
+    if(input=="t2"||input=="x7") return 7;
+    if(input=="s0"||input=="x8") return 8;
+    if(input=="s1"||input=="x9") return 9;
+    if(input=="a0"||input=="x10") return 10;
+    if(input=="a1"||input=="x11") return 11;
+    if(input=="a2"||input=="x12") return 12;
+    if(input=="a3"||input=="x13") return 13;
+    if(input=="a4"||input=="x14") return 14;
+    if(input=="a5"||input=="x15") return 15;
+    if(input=="a6"||input=="x16") return 16;
+    if(input=="a7"||input=="x17") return 17;
+    if(input=="s2"||input=="x18") return 18;
+    if(input=="s3"||input=="x19") return 19;
+    if(input=="s4"||input=="x20") return 20;
+    if(input=="s5"||input=="x21") return 21;
+    if(input=="s6"||input=="x22") return 22;
+    if(input=="s7"||input=="x23") return 23;
+    if(input=="s8"||input=="x24") return 24;
+    if(input=="s9"||input=="x25") return 25;
+    if(input=="s10"||input=="x26") return 26;
+    if(input=="s11"||input=="x27") return 27;
+    if(input=="t3"||input=="x28") return 28;
+    if(input=="t4"||input=="x29") return 29;
+    if(input=="t5"||input=="x30") return 30;
+    if(input=="t6"||input=="x31") return 31;
+
+    //라벨주소
+    int junk = _funcLabelToCoordinate(labelmap, input);
+    if(junk>=0) return junk;
+
+    //imm 0b or 0o or 10진수 or 0x
+    if(input.length()>=2){
+        if(input[1]=='b') return __callBack_stringToInteger(2,input,2);
+        if(input[1]=='o') return __callBack_stringToInteger(2,input,8);
+        if(input[1]=='x') return __callBack_stringToInteger(2, input, 16);
+        return __callBack_stringToInteger(0,input,10);
+    }
+    return int(input[0])-int('0');
+
+}
+cmd* _funcTwo(lbs *labelmap, string commandline){
+    // 우린 가정한다 라벨은 독립된 행에서 존재하며, 해당 행의 바로 우측에 명령어가 추가적으로 붙지 않음
+    int count=0, operand_ordered[5];
+    bool flag = false;
+    string saveopcode;
+    cmd *forreturn;
+    for(int i=0; i<commandline.length(); i++){
+        if(commandline[i]==' '||commandline[i]==','||commandline[i]=='('||commandline[i]==')'){
+            string commandpart="";
+            for(int j=i; j<commandline.length(); j++){
+                if(commandline[j]==' '||commandline[j]==','||commandline[j]=='('||commandline[j]==')') break;
+                commandpart+=commandline[j];
+            }
+            if(flag){
+                operand_ordered[count] = _callBack(labelmap,commandpart);
+                count++;
+            }
+            else{
+                saveopcode = commandpart;               
+                flag=true;
+            }
+        }
+    }
+
+    forreturn = new cmd(count,saveopcode,new int[count]);
+    for(int i=0; i<count; i++) forreturn->operand[i] = operand_ordered[i];
+    return forreturn;
+}
+enum class FORMAT{
+    R, I, S, B, U, J
+};
+int __funcThreeSub(FORMAT f, int func7, int func3, int icode  ,cmd *input){
+    if(f == FORMAT::R) return (func7 << 25) + (input->operand[2] << 20) + (input->operand[1] << 15) + (func3 << 12) + (input->operand[0] << 7) + icode;
+    if(f == FORMAT::I) return (input->operand[2] << 20) + (input->operand[1] << 15) + (func3 << 12) + (input->operand[0] << 7) + icode;
+    if(f == FORMAT::S) return ((input->operand[1] & 0b111111100000) << 20) + (input->operand[0] << 20) + (input->operand[2] << 15) + (func3 << 12) + ((input->operand[1] & 0b11111) << 7) + icode;
+    if(f == FORMAT::B) return (((input->operand[2] & 0b11111100000) + (input->operand[2] & 0b100000000000) ) << 7) + (input->operand[1] << 20) + (input->operand[0] << 15) + (func3 << 12) + (((input->operand[2] & 0b11110) + ((input->operand[2] & 0b010000000000) >> 11 ) ) << 7) + icode;
+    if(f == FORMAT::U) return (input->operand[1] << 12) + (input->operand[0] << 7) + icode;
+    if(f == FORMAT::J) return ((input->operand[1]  ) << 12) + (input->operand[0] << 7) + icode;
+}
+int _funcThree(cmd* command_input){
+    if(command_input->len==0) return 0; //cs1 그냥 줄바꿈 or 읎음
+    if(command_input->len==1) return 0; //cs2 label만
+
+    //cs3
+    if(command_input->opcode=="add") return __funcThreeSub(FORMAT::R, 0b0000000, 0b000, 0b0110011,command_input);
+    if(command_input->opcode=="sub") return __funcThreeSub(FORMAT::R, 0b1000000, 0b000, 0b011011,command_input);
+    if(command_input->opcode=="sll") return __funcThreeSub(FORMAT::R, 0b0000000, 0b001, 0b011011,command_input);
+    if(command_input->opcode=="slt") return __funcThreeSub(FORMAT::R, 0b0000000, 0b010, 0b011011,command_input);
+    if(command_input->opcode=="sltu") return __funcThreeSub(FORMAT::R, 0b0000000, 0b011, 0b011011,command_input);
+    if(command_input->opcode=="xor") return __funcThreeSub(FORMAT::R, 0b0000000, 0b100, 0b011011,command_input);
+    if(command_input->opcode=="srl") return __funcThreeSub(FORMAT::R, 0b0000000, 0b101, 0b011011,command_input);
+    if(command_input->opcode=="sra") return __funcThreeSub(FORMAT::R, 0b0100000, 0b101, 0b011011,command_input);
+    if(command_input->opcode=="or") return __funcThreeSub(FORMAT::R, 0b0000000, 0b110, 0b011011,command_input);
+    if(command_input->opcode=="and") return __funcThreeSub(FORMAT::R, 0b0000000, 0b111, 0b011011,command_input);
+    if(command_input->opcode=="mul") return __funcThreeSub(FORMAT::R, 0b0000001, 0b000, 0b011011,command_input);
+    if(command_input->opcode=="mulh") return __funcThreeSub(FORMAT::R, 0b0000001, 0b001, 0b011011,command_input);
+    if(command_input->opcode=="mulhsu") return __funcThreeSub(FORMAT::R, 0b0000001, 0b010, 0b011011,command_input);
+    if(command_input->opcode=="mulhu") return __funcThreeSub(FORMAT::R, 0b0000001, 0b011, 0b011011,command_input);
+    if(command_input->opcode=="div") return __funcThreeSub(FORMAT::R, 0b0000001, 0b100, 0b011011,command_input);
+    if(command_input->opcode=="divu") return __funcThreeSub(FORMAT::R, 0b0000001, 0b101, 0b011011,command_input);
+    if(command_input->opcode=="rem") return __funcThreeSub(FORMAT::R, 0b0000001, 0b110, 0b011011,command_input);
+    if(command_input->opcode=="remu") return __funcThreeSub(FORMAT::R, 0b0000001, 0b111, 0b011011,command_input);
+    
+    if(command_input->opcode=="addi") return __funcThreeSub(FORMAT::I, 0, 0b000, 0b0010011, command_input);
+    if(command_input->opcode=="slti") return __funcThreeSub(FORMAT::I, 0, 0b010, 0b0010011, command_input);
+    if(command_input->opcode=="sltiu") return __funcThreeSub(FORMAT::I, 0, 0b011, 0b0010011, command_input);
+    if(command_input->opcode=="xori") return __funcThreeSub(FORMAT::I, 0, 0b100, 0b0010011, command_input);
+    if(command_input->opcode=="ori") return __funcThreeSub(FORMAT::I, 0, 0b110, 0b0010011, command_input);
+    if(command_input->opcode=="andi") return __funcThreeSub(FORMAT::I, 0, 0b111, 0b0010011, command_input);
+    if(command_input->opcode=="slli") return __funcThreeSub(FORMAT::I, 0, 0b001, 0b0010011, command_input);
+    if(command_input->opcode=="srli") return __funcThreeSub(FORMAT::I, 0, 0b101, 0b0010011, command_input);
+    if(command_input->opcode=="srai") return __funcThreeSub(FORMAT::I, 0, 0b101, 0b0010011, command_input); // ?
+    if(command_input->opcode=="lb") return __funcThreeSub(FORMAT::I, 0, 0b000, 0b0000011, command_input);
+    if(command_input->opcode=="lh") return __funcThreeSub(FORMAT::I, 0, 0b001, 0b0000011, command_input);
+    if(command_input->opcode=="lw") return __funcThreeSub(FORMAT::I, 0, 0b010, 0b0000011, command_input);
+    if(command_input->opcode=="lbu") return __funcThreeSub(FORMAT::I, 0, 0b100, 0b0000011, command_input);
+    if(command_input->opcode=="lhu") return __funcThreeSub(FORMAT::I, 0, 0b101, 0b0000011, command_input);
+    if(command_input->opcode=="jalr") return __funcThreeSub(FORMAT::I, 0, 0b000, 0b1100111, command_input);
+    if(command_input->opcode=="sb") return __funcThreeSub(FORMAT::S, 0, 0b000, 0b0100011, command_input);
+    if(command_input->opcode=="sh") return __funcThreeSub(FORMAT::S, 0, 0b001, 0b0100011, command_input);
+    if(command_input->opcode=="sw") return __funcThreeSub(FORMAT::S, 0, 0b010, 0b0100011, command_input);
+
+    if(command_input->opcode=="beq") return __funcThreeSub(FORMAT::B, 0, 0b000, 0b1100011, command_input);
+    if(command_input->opcode=="bne") return __funcThreeSub(FORMAT::B, 0, 0b001, 0b1100011, command_input);
+    if(command_input->opcode=="blt") return __funcThreeSub(FORMAT::B, 0, 0b100, 0b1100011, command_input);
+    if(command_input->opcode=="bge") return __funcThreeSub(FORMAT::B, 0, 0b101, 0b1100011, command_input);
+    if(command_input->opcode=="bltu") return __funcThreeSub(FORMAT::B, 0, 0b110, 0b1100011, command_input);
+    if(command_input->opcode=="bgeu") return __funcThreeSub(FORMAT::B, 0, 0b111, 0b1100011, command_input);
+
+    if(command_input->opcode=="lui") return __funcThreeSub(FORMAT::U, 0, 0, 0b0110111, command_input);
+    if(command_input->opcode=="auipc") return __funcThreeSub(FORMAT::U, 0, 0, 0b0010111, command_input);
+
+    if(command_input->opcode=="jal") return __funcThreeSub(FORMAT::J, 0, 0, 0b1101111, command_input);
+
+    if(command_input->opcode=="ecall") return 0x00000073;
+    if(command_input->opcode=="ebreak") return 0x00100073;
+    if(command_input->opcode=="fence") return 0x0ff0007f;
+
+    return 1;
+}
+cmdi* _funcOne(lbs *labelmap,string input){
+    string forinput="";
+    cmdi *start = nullptr, *now, *justsave;
+
+    for(int i=0; i<input.length(); i++){
+        if(input[i]=='\n'){
+            cmd *junk = _funcTwo(labelmap,forinput);
+            justsave = new cmdi(_funcThree(junk));
+            if(junk != nullptr){
+                delete junk->operand;
+                delete junk;
+            }
+            if(start==nullptr) start = justsave;
+            else now->next = justsave;
+            now = justsave;
+            forinput ="";
+        }
+        else forinput+=input[i];
+    }
+    
+    return start;
+}
+lbs *_part1Func(string input){
+    lbs *labelmap=nullptr;
+
+    labelmap = new lbs("TEXT_START", 0x10000); 
+    labelmap->next = new lbs("_data_start", 0x00030000);
+    labelmap->next = new lbs("_bss_start", 0x000310000);
+    labelmap->next = new lbs("_bss_end", 0x000320000);
+    labelmap->next = new lbs("_stack_top", 0x00040000);
+
+    string line="";
+
+    return labelmap;
+}
+void _finalinputcommand(cmdi *input){
+    cmdi *now;
+    while(input!=nullptr){
+        cout << input->o <<endl;
+        now= input;
+        input = input->next;
+        delete now;
+    }
+}
+int main(){
+    string text;
+    lbs *labelmap =nullptr;
+
+    cout << _callBack(labelmap,"0x0da")<<endl;
+
+    labelmap = _part1Func(text);
+    while(labelmap!=nullptr){
+        cout << labelmap->l<< endl;
+        labelmap = labelmap->next;
+    }
+    // _finalinputcommand(_funcOne(labelmap,text));
+    
+
+}
