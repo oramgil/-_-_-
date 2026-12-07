@@ -49,7 +49,7 @@ LLVM 원본의 CHECK-ASM 기대 바이트를 기준으로 비교했어.
 이번 구현에서는 각 단계가 반환하는 값이 무조건 '내가 원하는 제기능의 값'이라는 강한 가정하에서 단계를 분리해서 마구잡이로 구현하였다.
 제일 먼저 구현한 기능이 funcTwo()였다. 
 (아래 코드는 최초로 구성만 해본 코드로 정상 실행되는지는 모른다. 그냥 말그대로 사고를 표현하였다고 보면됨)
-
+'''cpp
 cmd* _funcTwo(lbs *labelmap, string commandline){
     int count=0, operand_ordered[5];
     bool flag = false;
@@ -77,7 +77,7 @@ cmd* _funcTwo(lbs *labelmap, string commandline){
     for(int i=0; i<count; i++) forreturn->operand[i] = operand_ordered[i];
     return forreturn;
 }
-
+'''
 그리고 그다음으로 구현한 기능이 funcThree()이였다. 
 해당 어셈블러에서 구현해야할 명령어 집합을 정해야했다.
 일단 최초 구현에서는
@@ -88,6 +88,7 @@ cmd* _funcTwo(lbs *labelmap, string commandline){
 
 마지막으로 구현한 기능이 funcOne()이였다.
 (아래 코드는 최초로 구성만 해본 코드로 정상 실행되는지는 모른다. 그냥 말그대로 사고를 표현하였다고 보면됨)
+'''cpp
 cmdi* _funcOne(lbs *labelmap,string input){
     string forinput="";
     cmdi *start = nullptr, *now, *justsave;
@@ -110,7 +111,7 @@ cmdi* _funcOne(lbs *labelmap,string input){
     
     return start;
 }
-
+'''
 다음과 같은 분리 구현과 그 결합과정에서 먼저 다음과 같은 문제점과 해결방법을 깨달았다.
 1. funcTwo() 처럼 지져분하게 명령어 분리(token 분리)를 구현하여야하는가? -> 인식기를 만들어보자! 정규표현식을 이용하여
 2. 생각보다 구성이 복잡하지 않다. -> 추가적으로 명령어를 더 지원해보자
