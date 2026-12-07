@@ -17,11 +17,16 @@ example 파일에는 어셈블리 코드, example_p에는 기계어(.bin)가 기
 공인된 어셈블러 테스트 셋을 이용하면 됨!
 chatGPT에게 소스를 던져주고 LLVM MC 테스트 세트를 돌려본 결과...
 LLVM 테스트 파일별 결과
-테스트 파일	실행	일치	불일치	강제 종료
-rvi-valid.s	92	61	30	1
-rvm-valid.s	8	8	0	0
-rv32i-only-valid.s	4	4	0	0
-정상 입력 합계	104	73	30	1
+
+테스트 파일	        실행	일치	불일치	강제 종료
+
+rvi-valid.s	        92	    61	    30    	1
+
+rvm-valid.s	8	    8    	0    	0
+
+rv32i-only-valid.s	4	    4    	0    	0
+
+정상 입력 합계	    104    	73    	30    	1
 
 LLVM 원본의 CHECK-ASM 기대 바이트를 기준으로 비교했어. 
 
